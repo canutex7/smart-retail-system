@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Smart Retail System</title>
+<style>
+  :root {
+    --bg: #0f1117; --bg2: #161b27; --bg3: #1e2535;
+    --border: #2a3347; --accent: #4f8ef7; --green: #34d399;
+    --red: #f87171; --yellow: #fbbf24; --text: #e2e8f0; --muted: #64748b;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); }
+
+  /* LAYOUT */
+  .sidebar {
+    position:fixed; top:0; left:0; width:220px; height:100vh;
+    background:var(--bg2); border-right:1px solid var(--border);
+    padding:1.5rem 1rem; display:flex; flex-direction:column; gap:0.4rem;
+  }
+  .logo { font-size:1.1rem; font-weight:700; color:var(--accent); padding:0.5rem; margin-bottom:1rem; }
+  .logo span { color:var(--text); }
+  .nav-item {
+    padding:0.65rem 1rem; border-radius:8px; cursor:pointer;
+    font-size:0.85rem; color:var(--muted); transition:all 0.2s;
+    display:flex; align-items:center; gap:0.6rem;
+  }
+  .nav-item:hover, .nav-item.active { background:var(--bg3); color:var(--text); }
+  .nav-item.active { color:var(--accent); }
+
+  .main { margin-left:220px; padding:2rem; min-height:100vh; }
+  .page { display:none; }
+  .page.active { display:block; }
+
+  /* HEADER */
+  .page-header { margin-bottom:2rem; }
+  .page-header h1 { font-size:1.5rem; font-weight:700; }
+  .page-header p { color:var(--muted); font-size:0.85rem; margin-top:0.25rem; }
+
+  /* STAT CARDS */
+  .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:2rem; }
+  .stat-card {
+    background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:1.25rem;
+  }
+  .stat-label { font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; }
+  .stat-value { font-size:1.75rem; font-weight:700; margin:0.4rem 0; }
+  .stat-value.green { color:var(--green); }
+  .stat-value.blue  { color:var(--accent); }
+  .stat-value.yellow{ color:var(--yellow); }
+  .stat-value.red   { color:var(--red); }
+
+  /* TABLES */
+  .card { background:var(--bg2); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .card-header {
+    padding:1rem 1.5rem; border-bottom:1px solid var(--border);
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .card-header h3 { font-size:0.95rem; font-weight:600; }
+  table { width:100%; border-collapse:collapse; }
+  th { padding:0.75rem 1.5rem; text-align:left; font-size:0.72rem; color:var(--muted); text-transform:uppercase; border-bottom:1px solid var(--border); }
+  td { padding:0.85rem 1.5rem; font-size:0.85rem; border-bottom:1px solid var(--border); }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:var(--bg3); }
+
+  /* BADGES */
+  .badge { padding:0.2rem 0.6rem; border-radius:4px; font-size:0.7rem; font-weight:500; }
+  .badge-green { background:rgba(52,211,153,0.15); color:var(--green); }
+  .badge-red   { background:rgba(248,113,113,0.15); color:var(--red); }
+  .badge-yellow{ background:rgba(251,191,36,0.15);  color:var(--yellow); }
+  .badge-blue  { background:rgba(79,142,247,0.15);  color:var(--accent); }
+
+  /* BUTTONS */
+  .btn { padding:0.5rem 1rem; border-radius:8px; font-size:0.8rem; font-weight:500; cursor:pointer; border:none; transition:all 0.2s; }
+  .btn-primary { background:var(--accent); color:#fff; }
+  .btn-primary:hover { background:#6fa3f9; }
+  .btn-danger  { background:rgba(248,113,113,0.15); color:var(--red); border:1px solid var(--red); }
+  .btn-danger:hover { background:var(--red); color:#fff; }
+  .btn-sm { padding:0.3rem 0.7rem; font-size:0.75rem; }
+
+  /* FORMS */
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.5rem; }
+  .form-group { display:flex; flex-direction:column; gap:0.4rem; }
+  .form-group.full { grid-column:1/-1; }
+  label { font-size:0.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; }
+  input, select, textarea {
+    background:var(--bg3); border:1px solid var(--border); border-radius:8px;
+    color:var(--text); padding:0.6rem 0.9rem; font-size:0.85rem; outline:none;
+    transition:border-color 0.2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color:var(--accent); }
+  textarea { resize:vertical; min-height:70px; }
+
+  /* SEARCH BAR */
+  .search-bar {
+    display:flex; gap:0.75rem; margin-bottom:1.5rem; align-items:center;
+  }
+  .search-bar input { flex:1; }
+
+  /* TOAST */
+  #toast {
+    position:fixed; bottom:2rem; right:2rem;
+    background:var(--bg3); border:1px solid var(--border);
+    padding:0.85rem 1.25rem; border-radius:10px; font-size:0.85rem;
+    box-shadow:0 10px 30px rgba(0,0,0,0.4);
+    transform:translateY(20px); opacity:0;
+    transition:all 0.3s; z-index:999; min-width:220px;
+  }
+  #toast.show { transform:translateY(0); opacity:1; }
+  #toast.success { border-left:3px solid var(--green); }
+  #toast.error   { border-left:3px solid var(--red); }
+
+  /* MODAL */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.6);
+    display:none; align-items:center; justify-content:center; z-index:100;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal {
+    background:var(--bg2); border:1px solid var(--border); border-radius:16px;
+    width:90%; max-width:520px; overflow:hidden;
+  }
+  .modal-header {
+    padding:1.25rem 1.5rem; border-bottom:1px solid var(--border);
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .modal-header h3 { font-size:1rem; font-weight:600; }
+  .modal-close { background:none; border:none; color:var(--muted); font-size:1.25rem; cursor:pointer; }
+  .modal-footer { padding:1rem 1.5rem; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:0.75rem; }
+
+  /* SALE FORM */
+  .sale-product-info {
+    background:var(--bg3); border:1px solid var(--border); border-radius:8px;
+    padding:1rem; margin:0 1.5rem 1rem; font-size:0.85rem;
+  }
+  .sale-product-info .price { color:var(--green); font-weight:600; font-size:1rem; }
+
+  @media(max-width:900px){
+    .stats-grid{grid-template-columns:1fr 1fr;}
+    .sidebar{display:none;}
+    .main{margin-left:0;}
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="logo">Smart<span>Retail</span></div>
+  <div class="nav-item active" onclick="showPage('dashboard',this)">📊 Dashboard</div>
+  <div class="nav-item" onclick="showPage('inventory',this)">📦 Inventory</div>
+  <div class="nav-item" onclick="showPage('sales',this)">🛒 Sales</div>
+  <div class="nav-item" onclick="showPage('analytics',this)">📈 Analytics</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- ── DASHBOARD ── -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <h1>Dashboard</h1>
+      <p>Welcome back — here's your store at a glance</p>
+    </div>
+    <div class="stats-grid" id="summary-cards">
+      <div class="stat-card"><div class="stat-label">Total Revenue</div><div class="stat-value green" id="s-revenue">—</div></div>
+      <div class="stat-card"><div class="stat-label">Total Sales</div><div class="stat-value blue" id="s-sales">—</div></div>
+      <div class="stat-card"><div class="stat-label">Products</div><div class="stat-value yellow" id="s-products">—</div></div>
+      <div class="stat-card"><div class="stat-label">Low Stock Alerts</div><div class="stat-value red" id="s-alerts">—</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+      <div class="card">
+        <div class="card-header"><h3>🏆 Top Products</h3></div>
+        <table><thead><tr><th>Product</th><th>Units Sold</th><th>Revenue</th></tr></thead>
+        <tbody id="top-products-body"><tr><td colspan="3" style="color:var(--muted);text-align:center;padding:2rem">Loading...</td></tr></tbody></table>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>⚠️ Low Stock</h3></div>
+        <table><thead><tr><th>Product</th><th>Stock</th><th>Category</th></tr></thead>
+        <tbody id="low-stock-body"><tr><td colspan="3" style="color:var(--muted);text-align:center;padding:2rem">Loading...</td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── INVENTORY ── -->
+  <div class="page" id="page-inventory">
+    <div class="page-header">
+      <h1>Inventory</h1>
+      <p>Manage your product catalogue and stock levels</p>
+    </div>
+    <div class="search-bar">
+      <input type="text" id="product-search" placeholder="Search products..." oninput="searchProducts()"/>
+      <button class="btn btn-primary" onclick="openAddProduct()">+ Add Product</button>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="products-body"><tr><td colspan="7" style="color:var(--muted);text-align:center;padding:2rem">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── SALES ── -->
+  <div class="page" id="page-sales">
+    <div class="page-header">
+      <h1>Sales</h1>
+      <p>Record new sales and view transaction history</p>
+    </div>
+    <div style="display:flex;gap:1rem;margin-bottom:1.5rem;align-items:flex-start;flex-wrap:wrap;">
+      <div style="flex:1;min-width:260px;" class="card">
+        <div class="card-header"><h3>🛒 New Sale</h3></div>
+        <div class="form-grid" style="grid-template-columns:1fr;">
+          <div class="form-group">
+            <label>Product</label>
+            <select id="sale-product" onchange="updateSaleInfo()">
+              <option value="">Select a product...</option>
+            </select>
+          </div>
+          <div class="sale-product-info" id="sale-info" style="display:none">
+            <div id="sale-info-text"></div>
+          </div>
+          <div class="form-group">
+            <label>Quantity</label>
+            <input type="number" id="sale-qty" min="1" value="1" oninput="updateSaleTotal()"/>
+          </div>
+          <div class="form-group">
+            <label>Customer Name (optional)</label>
+            <input type="text" id="sale-customer" placeholder="Walk-in"/>
+          </div>
+          <div class="form-group">
+            <label>Total</label>
+            <input type="text" id="sale-total" readonly placeholder="£0.00" style="color:var(--green);font-weight:600;"/>
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top:1px solid var(--border)">
+          <button class="btn btn-primary" onclick="submitSale()">Record Sale</button>
+        </div>
+      </div>
+      <div style="flex:2;min-width:300px;" class="card">
+        <div class="card-header"><h3>📋 Transaction History</h3></div>
+        <table>
+          <thead><tr><th>ID</th><th>Product</th><th>Qty</th><th>Total</th><th>Customer</th><th>Date</th></tr></thead>
+          <tbody id="sales-body"><tr><td colspan="6" style="color:var(--muted);text-align:center;padding:2rem">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ANALYTICS ── -->
+  <div class="page" id="page-analytics">
+    <div class="page-header">
+      <h1>Analytics</h1>
+      <p>Sales trends and performance insights</p>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>📅 Sales by Day (Last 14 days)</h3></div>
+      <table>
+        <thead><tr><th>Date</th><th>Transactions</th><th>Revenue</th></tr></thead>
+        <tbody id="daily-sales-body"><tr><td colspan="3" style="color:var(--muted);text-align:center;padding:2rem">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ADD PRODUCT MODAL -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Add New Product</h3>
+      <button class="modal-close" onclick="closeModal('modal-add')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Name</label><input id="p-name" placeholder="Product name"/></div>
+      <div class="form-group"><label>Category</label>
+        <select id="p-cat">
+          <option>Electronics</option><option>Office</option>
+          <option>Stationery</option><option>Kitchen</option><option>Health</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Price (€)</label><input type="number" id="p-price" step="0.01" placeholder="0.00"/></div>
+      <div class="form-group"><label>Stock</label><input type="number" id="p-stock" placeholder="0"/></div>
+      <div class="form-group full"><label>Description</label><textarea id="p-desc" placeholder="Optional description..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-add')" style="color:var(--muted)">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAddProduct()">Add Product</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+  const API = '';
+
+  // ── Navigation ──────────────────────────────────────────
+  function showPage(name, el) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    el.classList.add('active');
+    if (name === 'dashboard') loadDashboard();
+    if (name === 'inventory') loadProducts();
+    if (name === 'sales') { loadSalesPage(); loadProducts(); }
+    if (name === 'analytics') loadAnalytics();
+  }
+
+  // ── Toast ────────────────────────────────────────────────
+  function toast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `show ${type}`;
+    setTimeout(() => t.className = '', 3000);
+  }
+
+  // ── Modal ────────────────────────────────────────────────
+  function openAddProduct() { document.getElementById('modal-add').classList.add('open'); }
+  function closeModal(id)   { document.getElementById(id).classList.remove('open'); }
+
+  // ── Dashboard ────────────────────────────────────────────
+  async function loadDashboard() {
+    const sum = await fetch('/api/analytics/summary').then(r=>r.json());
+    document.getElementById('s-revenue').textContent  = '€' + sum.total_revenue.toLocaleString();
+    document.getElementById('s-sales').textContent    = sum.total_sales;
+    document.getElementById('s-products').textContent = sum.total_products;
+    document.getElementById('s-alerts').textContent   = sum.low_stock_alerts;
+
+    const top = await fetch('/api/analytics/top_products').then(r=>r.json());
+    document.getElementById('top-products-body').innerHTML = top.length
+      ? top.map(p=>`<tr><td>${p.name}</td><td>${p.units_sold}</td><td style="color:var(--green)">€${p.revenue.toFixed(2)}</td></tr>`).join('')
+      : '<tr><td colspan="3" style="color:var(--muted);text-align:center;padding:1.5rem">No sales yet</td></tr>';
+
+    const low = await fetch('/api/analytics/low_stock').then(r=>r.json());
+    document.getElementById('low-stock-body').innerHTML = low.length
+      ? low.map(p=>`<tr><td>${p.name}</td><td style="color:var(--red)">${p.stock}</td><td>${p.category}</td></tr>`).join('')
+      : '<tr><td colspan="3" style="color:var(--green);text-align:center;padding:1.5rem">✓ All stock levels OK</td></tr>';
+  }
+
+  // ── Inventory ────────────────────────────────────────────
+  let allProducts = [];
+
+  async function loadProducts() {
+    allProducts = await fetch('/api/products').then(r=>r.json());
+    renderProducts(allProducts);
+    // populate sale dropdown
+    const sel = document.getElementById('sale-product');
+    if (sel) {
+      sel.innerHTML = '<option value="">Select a product...</option>' +
+        allProducts.map(p=>`<option value="${p.id}" data-price="${p.price}" data-stock="${p.stock}">${p.name} (Stock: ${p.stock})</option>`).join('');
+    }
+  }
+
+  function renderProducts(products) {
+    document.getElementById('products-body').innerHTML = products.length
+      ? products.map(p => `
+        <tr>
+          <td style="color:var(--muted)">#${p.id}</td>
+          <td><strong>${p.name}</strong><br/><span style="color:var(--muted);font-size:0.75rem">${p.description}</span></td>
+          <td><span class="badge badge-blue">${p.category}</span></td>
+          <td style="color:var(--green)">€${p.price.toFixed(2)}</td>
+          <td>${p.stock}</td>
+          <td><span class="badge ${p.stock===0?'badge-red':p.stock<10?'badge-yellow':'badge-green'}">${p.stock===0?'Out of Stock':p.stock<10?'Low Stock':'In Stock'}</span></td>
+          <td><button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">Delete</button></td>
+        </tr>`).join('')
+      : '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:2rem">No products found</td></tr>';
+  }
+
+  function searchProducts() {
+    const q = document.getElementById('product-search').value.toLowerCase();
+    renderProducts(allProducts.filter(p =>
+      p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
+    ));
+  }
+
+  async function submitAddProduct() {
+    const data = {
+      name: document.getElementById('p-name').value,
+      category: document.getElementById('p-cat').value,
+      price: parseFloat(document.getElementById('p-price').value),
+      stock: parseInt(document.getElementById('p-stock').value),
+      description: document.getElementById('p-desc').value
+    };
+    if (!data.name || !data.price || isNaN(data.stock)) return toast('Fill in all required fields','error');
+    const res = await fetch('/api/products', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const json = await res.json();
+    if (res.ok) { toast('Product added!'); closeModal('modal-add'); loadProducts(); }
+    else toast(json.error,'error');
+  }
+
+  async function deleteProduct(id) {
+    if (!confirm('Delete this product?')) return;
+    await fetch(`/api/products/${id}`, {method:'DELETE'});
+    toast('Product deleted'); loadProducts();
+  }
+
+  // ── Sales ────────────────────────────────────────────────
+  function updateSaleInfo() {
+    const sel = document.getElementById('sale-product');
+    const opt = sel.options[sel.selectedIndex];
+    const info = document.getElementById('sale-info');
+    if (!sel.value) { info.style.display='none'; return; }
+    info.style.display='block';
+    document.getElementById('sale-info-text').innerHTML =
+      `Price: <span class="price">€${parseFloat(opt.dataset.price).toFixed(2)}</span> &nbsp;|&nbsp; Stock: ${opt.dataset.stock}`;
+    updateSaleTotal();
+  }
+
+  function updateSaleTotal() {
+    const sel = document.getElementById('sale-product');
+    const qty = parseInt(document.getElementById('sale-qty').value) || 0;
+    const opt = sel.options[sel.selectedIndex];
+    if (!sel.value) return;
+    document.getElementById('sale-total').value = '€' + (parseFloat(opt.dataset.price) * qty).toFixed(2);
+  }
+
+  async function submitSale() {
+    const data = {
+      product_id: parseInt(document.getElementById('sale-product').value),
+      quantity: parseInt(document.getElementById('sale-qty').value),
+      customer_name: document.getElementById('sale-customer').value || 'Walk-in'
+    };
+    if (!data.product_id || !data.quantity) return toast('Select a product and quantity','error');
+    const res = await fetch('/api/sales', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const json = await res.json();
+    if (res.ok) { toast(`Sale recorded! Total: ${json.total.toFixed(2)}`); loadSalesPage(); loadProducts(); }
+    else toast(json.error,'error');
+  }
+
+  async function loadSalesPage() {
+    const sales = await fetch('/api/sales').then(r=>r.json());
+    document.getElementById('sales-body').innerHTML = sales.length
+      ? sales.map(s=>`
+        <tr>
+          <td style="color:var(--muted)">#${s.id}</td>
+          <td>${s.product_name}</td>
+          <td>${s.quantity}</td>
+          <td style="color:var(--green)">€${s.total_price.toFixed(2)}</td>
+          <td>${s.customer_name}</td>
+          <td style="color:var(--muted);font-size:0.75rem">${new Date(s.created_at).toLocaleDateString()}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:2rem">No sales yet</td></tr>';
+  }
+
+  // ── Analytics ────────────────────────────────────────────
+  async function loadAnalytics() {
+    const days = await fetch('/api/analytics/sales_by_day').then(r=>r.json());
+    document.getElementById('daily-sales-body').innerHTML = days.length
+      ? days.map(d=>`<tr><td>${d.day}</td><td>${d.transactions}</td><td style="color:var(--green)">€${d.revenue.toFixed(2)}</td></tr>`).join('')
+      : '<tr><td colspan="3" style="color:var(--muted);text-align:center;padding:2rem">No sales data yet</td></tr>';
+  }
+
+  // ── Init ─────────────────────────────────────────────────
+  loadDashboard();
+</script>
+</body>
+</html>
