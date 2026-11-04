@@ -81,4 +81,4 @@ smart-retail-system/
 ## Author
 
 **Canute Fernandes**  
-[GitHub](https://github.com/canutex7) | [LinkedIn](https://linkedin.com/in/canutef)
+[GitHub](https://github.com/canutex7) | [LinkedIn](https://linkedin.com/in/canute7)
